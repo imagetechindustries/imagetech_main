@@ -38,9 +38,8 @@ export const generateSitemap = async (req, res) => {
   </url>`;
     });
 
-    // Add Product URLs
+    // 1. Add Direct Product URLs first
     products.forEach((product) => {
-      // Base Product URL
       sitemap += `
   <url>
     <loc>${baseUrl}/products/${product.slug}</loc>
@@ -48,20 +47,9 @@ export const generateSitemap = async (req, res) => {
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>`;
-
-      // pSEO Product-in-Location URLs
-      locations.forEach((location) => {
-        sitemap += `
-  <url>
-    <loc>${baseUrl}/products/${product.slug}-in-${location.slug}</loc>
-    <lastmod>${product.updatedAt.toISOString()}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-      });
     });
 
-    // Add Blog URLs
+    // 2. Add Direct Blog URLs
     blogs.forEach((blog) => {
       sitemap += `
   <url>
@@ -72,7 +60,17 @@ export const generateSitemap = async (req, res) => {
   </url>`;
     });
 
-    // Add Global Location URLs (pSEO)
+    // 3. Add Direct Custom Page URLs
+    customPages.forEach((page) => {
+      sitemap += `
+  <url>
+    <loc>${baseUrl}/${page.slug}</loc>
+    ${page.updatedAt ? `<lastmod>${page.updatedAt.toISOString()}</lastmod>\n    ` : ''}<changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+    });
+
+    // 4. Add City / Location URLs (pSEO) after all direct pages
     locations.forEach((location) => {
       // Location Home
       sitemap += `
@@ -95,16 +93,28 @@ export const generateSitemap = async (req, res) => {
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>`;
-    });
-
-    // Add Custom Page URLs
-    customPages.forEach((page) => {
-      sitemap += `
+      // Location Custom Pages (e.g. /{city}/{custom-slug})
+      customPages.forEach((page) => {
+        sitemap += `
   <url>
-    <loc>${baseUrl}/${page.slug}</loc>
+    <loc>${baseUrl}/${location.slug}/${page.slug}</loc>
     ${page.updatedAt ? `<lastmod>${page.updatedAt.toISOString()}</lastmod>\n    ` : ''}<changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`;
+      });
+    });
+
+    // 5. Add Product-in-Location URLs (pSEO)
+    products.forEach((product) => {
+      locations.forEach((location) => {
+        sitemap += `
+  <url>
+    <loc>${baseUrl}/products/${product.slug}-in-${location.slug}</loc>
+    <lastmod>${product.updatedAt.toISOString()}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+      });
     });
 
     sitemap += `\n</urlset>`;
