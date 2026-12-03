@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import Blog from '../models/Blog.js';
 import Location from '../models/Location.js';
+import CustomPage from '../models/CustomPage.js';
 
 export const generateSitemap = async (req, res) => {
   try {
@@ -21,6 +22,7 @@ export const generateSitemap = async (req, res) => {
     const products = await Product.find({}, 'slug updatedAt');
     const blogs = await Blog.find({ status: 'Published' }, 'slug updatedAt');
     const locations = await Location.find({ status: 'Active' }, 'slug');
+    const customPages = await CustomPage.find({}, 'slug updatedAt');
 
     // Generate XML
     let sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -91,6 +93,16 @@ export const generateSitemap = async (req, res) => {
   <url>
     <loc>${baseUrl}/${location.slug}/contact</loc>
     <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+    });
+
+    // Add Custom Page URLs
+    customPages.forEach((page) => {
+      sitemap += `
+  <url>
+    <loc>${baseUrl}/${page.slug}</loc>
+    ${page.updatedAt ? `<lastmod>${page.updatedAt.toISOString()}</lastmod>\n    ` : ''}<changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`;
     });
